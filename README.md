@@ -18,6 +18,7 @@
 - 设置页实时保存，无需刷新；Host Config 持久化。
 - 手机端把 better-sidebar 的 `[data-dsh-dock-fallback]` 下移，并加 `env(safe-area-inset-top)` 安全区偏移，避免盖住 `dsh-web-mobile` 抽屉按钮。
 - 保护 UI 护栏：不能隐藏 DSH 根节点、审批对话框、设置页或侧栏。
+- 逐条 `allowProtected` 选项：允许规则命中**侧栏内部**的元素（例如侧栏底部的余额小组件）；侧栏根节点、审批框、设置页与根节点仍然不可隐藏。
 - 紧急恢复：地址后加 `?uivis=off` 暂停所有隐藏，设置页仍可访问。
 
 ## 默认示例
@@ -60,6 +61,7 @@ dsh plugin --profile web add ./dsh-ui-visibility
 
 ### 限制与安全护栏
 
+- `allowProtected` 只对侧栏内部生效；它不会放宽审批框、设置页或任何受保护根节点的限制。
 - 最多 **200** 条规则；选择器最多 **500** 字符；媒体查询最多 **300** 字符。
 - 拒绝 `{ } <`、CSS 注释、控制字符、未闭合引号/括号/方括号、结尾转义；允许 `>` 子组合器。
 - 不能隐藏 `html`、`body`、`#root`、`[data-approval-*]`、`[role=dialog]`、`.uivis-page`、`[data-slot="sidebar"]`。

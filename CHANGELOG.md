@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New per-rule `allowProtected` opt-in: allows a rule to hide elements **inside the sidebar** (for example a footer widget) while the sidebar root, approval dialogs, the settings page, and every protected root stay unhideable.
+- Tests: client coverage for the sidebar opt-in, the sidebar root, approval subtrees, and dialog subtrees; host schema default/enable coverage.
+- Docs: README and `docs/SELECTORS.md` describe the option and its boundary.
+
 ## 0.1.1
 
 - No runtime behavior changes.

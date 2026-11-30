@@ -31,6 +31,13 @@ test('every editable Config field is volatile', () => {
   }
 });
 
+test('allowProtected defaults to false and can be enabled per rule', () => {
+  const config = Config({ rules: [{ selector: '#enabled', allowProtected: true }, { selector: '#default' }] });
+  const rules = unwrap(config.rules);
+  assert.equal(rules[0].allowProtected, true);
+  assert.equal(rules[1].allowProtected, false);
+});
+
 test('Config fills per-rule defaults for custom entries', () => {
   const config = Config({ rules: [{ selector: '#custom' }] });
   const [rule] = unwrap(config.rules);

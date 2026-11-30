@@ -42,6 +42,8 @@ The following cannot be hidden by a rule (save is rejected; render skips):
 
 If a selector matches one of these or an ancestor/descendant of a protected container, the rule is rejected. This prevents hiding the approval detail while leaving its Allow button clickable, and prevents blanking the app.
 
+Per-rule opt-in: setting `allowProtected: true` on a rule lets it reach **inside the sidebar** (for example a sidebar footer widget). The sidebar root itself, approval dialogs, the settings page, and every protected root stay unreachable; the syntax and hook guards still apply.
+
 ## Emergency recovery
 
 Append `?uivis=off` to the app URL and reload. Injected CSS is cleared; the settings section stays available. Remove the parameter to resume.
