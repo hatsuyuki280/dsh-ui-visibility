@@ -63,6 +63,55 @@ function makeMedia(initialMobile, badQuery) {
   };
 }
 
+function selectorParts(selector) {
+  return String(selector).split(',').map((part) => part.trim()).filter(Boolean);
+}
+
+function matchesSimple(node, selector) {
+  return selectorParts(selector).some((part) => {
+    if (part.startsWith('#')) return node.id === part.slice(1);
+    if (part.startsWith('.')) return node.classes.includes(part.slice(1));
+    const attr = part.match(/^\[([a-zA-Z0-9-]+)(?:="([^"]*)")?\]$/);
+    if (attr) {
+      return attr[2] === undefined
+        ? Object.hasOwn(node.attrs, attr[1])
+        : node.attrs[attr[1]] === attr[2];
+    }
+    return part === '*';
+  });
+}
+
+function makeDomNode({ id = '', classes = [], attrs = {}, children = [] } = {}) {
+  const node = {
+    id,
+    classes,
+    attrs,
+    children,
+    parent: null,
+    matches(selector) {
+      return matchesSimple(node, selector);
+    },
+    closest(selector) {
+      let current = node;
+      while (current !== null) {
+        if (matchesSimple(current, selector)) return current;
+        current = current.parent;
+      }
+      return null;
+    },
+    querySelector(selector) {
+      for (const child of node.children) {
+        if (matchesSimple(child, selector)) return child;
+        const found = child.querySelector(selector);
+        if (found !== null) return found;
+      }
+      return null;
+    },
+  };
+  for (const child of children) child.parent = node;
+  return node;
+}
+
 function makeHarness(options = {}) {
   const styleElements = [];
   const attributes = {};
@@ -97,6 +146,9 @@ function makeHarness(options = {}) {
     },
     documentElement,
   };
+  if (Array.isArray(options.dom)) {
+    document.querySelectorAll = (selector) => options.dom.filter((node) => matchesSimple(node, selector));
+  }
   let loaded;
   const media = makeMedia(options.initialMobile, options.badQuery);
   const window = {
@@ -264,6 +316,48 @@ test('protected DSH UI selectors are not emitted', () => {
   assert.ok(!css.includes('body'));
   assert.ok(!css.includes('#root'));
   assert.ok(!css.includes('data-approval'));
+});
+
+test('allowProtected opens only the sidebar, never approval dialogs or the settings page', () => {
+  const allowed = makeDomNode({ id: 'allowed-widget' });
+  const blocked = makeDomNode({ id: 'blocked-widget' });
+  const sidebar = makeDomNode({
+    id: 'sidebar-root',
+    attrs: { 'data-slot': 'sidebar' },
+    children: [allowed, blocked],
+  });
+  const approvalChild = makeDomNode({ id: 'approval-child' });
+  const approval = makeDomNode({
+    id: 'approval-root',
+    attrs: { 'data-approval-scroll': '' },
+    children: [approvalChild],
+  });
+  const dialogChild = makeDomNode({ id: 'dialog-child' });
+  const dialog = makeDomNode({
+    id: 'dialog-root',
+    attrs: { role: 'dialog' },
+    children: [dialogChild],
+  });
+  const harness = makeHarness({
+    dom: [sidebar, approval, dialog],
+    scope: makeScope({
+      rules: [
+        { id: 'allowed', selector: '#allowed-widget', enabled: true, desktop: true, mobile: false, allowProtected: true },
+        { id: 'blocked', selector: '#blocked-widget', enabled: true, desktop: true, mobile: false },
+        { id: 'sidebar-root', selector: '#sidebar-root', enabled: true, desktop: true, mobile: false, allowProtected: true },
+        { id: 'approval', selector: '#approval-child', enabled: true, desktop: true, mobile: false, allowProtected: true },
+        { id: 'dialog', selector: '#dialog-child', enabled: true, desktop: true, mobile: false, allowProtected: true },
+      ],
+      mobileMedia: DEFAULT_MEDIA,
+      fixDockFallback: false,
+    }),
+  });
+  const css = mainStyle(harness).textContent;
+  assert.ok(css.includes('#allowed-widget'), 'sidebar descendant is allowed with the opt-in');
+  assert.ok(!css.includes('#blocked-widget'), 'sidebar descendant stays blocked without the opt-in');
+  assert.ok(!css.includes('#sidebar-root'), 'the sidebar root itself stays protected');
+  assert.ok(!css.includes('#approval-child'), 'approval subtree stays protected');
+  assert.ok(!css.includes('#dialog-child'), 'dialog subtree stays protected');
 });
 
 test('comments are rejected but child combinators are allowed', () => {
